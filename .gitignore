@@ -1,2 +1,5 @@
 TODO.md
 test.py
+**/__pycache__
+.vscode
+*.py[cod]
