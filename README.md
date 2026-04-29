@@ -6,24 +6,155 @@ Split The Bill 是一个智能分账系统，帮助朋友、同事或舍友等�
 - **多人分账**：支持任意人数参与分账
 - **权重分配**：可根据消费情况设置不同权重（如食量不同）
 - **多笔支付**：每人可输入多笔已支付金额
-- **智能结算**：自动计算最优转账方案
+- **智能结算**：默认使用债务匹配算法生成直接转账方案
+- **旧算法保留**：`max-centered` 作为兼容选项继续保留
+- **跨平台界面**：Flet 版本支持 Windows、Android，并保留 iOS 构建路径
 - **清晰展示**：详细展示每人应付金额及转账方案
 
 ## 使用说明
 
 ### 运行环境
 - Python 3.x
+- 主界面使用 `Flet 0.84.0`。
+- 旧桌面版使用 Python 标准库 `tkinter`。部分 Linux 发行版需要额外安装 `python3-tk`。
+- 推荐使用 conda 环境 `split_the_bill`，见 `environment.yml`。
+- 在 Windows 上构建 Flet Windows/APK 包时，需要系统具备 symlink 能力；最直接的方式是开启 Developer Mode。
+
+创建环境：
+```bash
+conda env create -f environment.yml
+conda activate split_the_bill
+```
+
+已有环境时更新：
+```bash
+conda env update -f environment.yml --prune
+conda activate split_the_bill
+```
 
 ### 使用步骤
-1. 输入总人数
-2. 为每个参与者输入：
+1. 运行命令行程序：
+   ```bash
+   python scripts/split_the_bill.py
+   ```
+   如需使用旧的 `max-centered` 算法：
+   ```bash
+   python scripts/split_the_bill.py --algorithm max-centered
+   ```
+2. 输入总人数
+3. 为每个参与者输入：
    - 姓名（必填）
    - 已支付的金额（多笔金额用空格分隔）
    - 权重（默认为1，按实际需求调整）
-3. 系统自动计算并显示：
+4. 系统自动计算并显示：
    - 总消费金额
    - 每人应付金额
    - 最优转账方案
+
+### Flet跨平台界面
+运行现代跨平台界面：
+```bash
+python scripts/flet_app.py
+```
+
+Flet 版支持：
+- 添加、编辑、删除参与者
+- 切换 `debt-matcher` 和 `max-centered` 算法
+- 预览转账方案并复制结果
+- 保存和载入 JSON 账单
+
+### 旧Tkinter桌面版
+如需回退到旧桌面界面：
+```bash
+python scripts/gui_app.py
+```
+
+旧桌面版支持：
+- 添加、编辑、删除参与者
+- 切换 `debt-matcher` 和 `max-centered` 算法
+- 预览转账方案并复制结果
+- 保存和载入 JSON 账单
+
+### JSON账单
+桌面版保存的账单格式示例：
+```json
+{
+  "version": 1,
+  "algorithm": "debt-matcher",
+  "people": [
+    {
+      "name": "Alice",
+      "accounts": ["100.00", "50.00"],
+      "weight": "1.5"
+    }
+  ]
+}
+```
+
+### 测试
+运行自动化测试：
+```bash
+python -m unittest discover -s tests -v
+```
+
+### 打包
+推荐使用项目内构建脚本。它会把 Flutter/Flet 的下载缓存和临时目录固定到项目下的 `.flet_build_home/`、`.flet_tmp/`，避免占用系统盘，并在 Windows 上先检查 symlink 支持。
+
+如果需要走代理，先设置 `HTTP_PROXY` / `HTTPS_PROXY` 后再运行构建脚本即可；脚本会自动把代理继续传给 Java / Gradle。在 Windows 上还会额外启用 `Windows-ROOT` 证书库和 `TLSv1.2` 选项，减少 Gradle 走代理时的握手问题。
+
+Flet Windows 版本：
+```bash
+python scripts/build_flet.py windows
+```
+
+Flet Android APK：
+```bash
+python scripts/build_flet.py apk
+```
+
+Flet iOS IPA：
+```bash
+python scripts/build_flet.py ipa
+```
+
+如果需要把 Flet / Flutter / Gradle 构建缓存移动到其他盘符，可以设置 `SPLIT_THE_BILL_BUILD_ROOT`，例如放到 `S:`：
+```powershell
+$env:SPLIT_THE_BILL_BUILD_ROOT = 'S:\split_the_bill_build'
+python scripts\build_flet.py apk
+```
+
+也可以直接传参：
+```powershell
+python scripts\build_flet.py apk --build-root S:\split_the_bill_build
+```
+
+如需永久生效，可以使用 `setx`：
+```powershell
+setx SPLIT_THE_BILL_BUILD_ROOT S:\split_the_bill_build
+```
+
+如果希望为当前仓库长期固定一个默认构建缓存位置，也可以在项目根目录写入 `.split_the_bill_build_root` 文件，内容为目标绝对路径。该文件已默认加入 `.gitignore`，适合作为本机本仓库的私有配置。
+
+构建脚本会显式设置 `GRADLE_USER_HOME`，避免 Gradle 再写回 `C:\Users\<你的用户名>\.gradle`。
+
+iOS 打包需要 macOS、Xcode 和 Apple 签名环境。Android 打包需要 Android SDK/Flutter 工具链可用；如果在 Windows 上构建 APK，同样需要 Developer Mode 提供 symlink 支持。
+
+如需直接调用 Flet CLI，也可以继续使用：
+```bash
+flet build windows scripts --module-name flet_app --project split_the_bill --product "Split The Bill" --org com.splitbill
+flet build apk scripts --module-name flet_app --project split_the_bill --product "Split The Bill" --org com.splitbill
+flet build ipa scripts --module-name flet_app --project split_the_bill --product "Split The Bill" --org com.splitbill
+```
+
+命令行版本（PyInstaller）：
+```bash
+pyinstaller --clean --noconfirm split_the_bill_cli.spec
+```
+
+旧Tkinter桌面版本（PyInstaller）：
+```bash
+pyinstaller --clean --noconfirm split_the_bill_gui.spec
+```
 
 ### 示例输入
 ```
@@ -47,14 +178,13 @@ Split The Bill 是一个智能分账系统，帮助朋友、同事或舍友等�
 
 ### 示例输出
 ```
-总金额300.0元
-Alice需支付150.0元
-Bob需支付100.0元
-Charlie需支付50.0元
+总金额300.00元
+Alice需支付150.00元
+Bob需支付100.00元
+Charlie需支付50.00元
 
 转账方案：
-Bob向Alice转账20.0元
-Charlie向Alice转账30.0元
+Bob向Charlie转账20.00元
 ```
 
 ## 算法说明
@@ -62,8 +192,8 @@ Charlie向Alice转账30.0元
 系统使用基于权重的公平分账算法：
 1. 计算总消费金额
 2. 根据权重比例计算每人应付金额
-3. 目前使用max-centered算法（以实付款最多的人为中心转账）优化转账方案。
-4. 生成较少转账次数的解决方案
+3. 默认使用债务人/债权人匹配算法，直接生成转账方案。
+4. `max-centered` 作为旧算法保留，可用于兼容旧行为。
 
 权重说明：权重越高表示应承担更多费用，例如：
 - 食量大的人权重设为1.5

@@ -1,4 +1,4 @@
-from split_the_bill import Payment
+from models import Payment, get_balance_cents, get_paid_cents
 
 class MaxCentered():
     def __init__(self):
@@ -9,15 +9,16 @@ class MaxCentered():
         totals = []
         for name,person in people.items():
             names.append(name)
-            total = sum(person['accounts'])
+            total = get_paid_cents(person)
             totals.append(total)
+        if not totals:
+            return []
         max_index = totals.index(max(totals))
         max_name = names[max_index]
         payments = []
         for name,person in people.items():
-            balance = person['balance']
+            balance = get_balance_cents(person)
             if name != max_name and balance:
                 payment = Payment(name,max_name,balance)
                 payments.append(payment)
         return payments
-

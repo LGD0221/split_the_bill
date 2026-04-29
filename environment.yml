@@ -1,0 +1,11 @@
+name: split_the_bill
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - tk
+  - pip:
+      - flet==0.84.0
+      - flet-cli==0.84.0
+      - pyinstaller==6.14.2

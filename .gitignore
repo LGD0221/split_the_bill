@@ -3,3 +3,12 @@ test.py
 **/__pycache__
 .vscode
 *.py[cod]
+build/
+dist/
+.pytest_cache/
+tmp*/
+release/
+.flet_build_home/
+.flet_tmp/
+scripts/build/
+.split_the_bill_build_root
