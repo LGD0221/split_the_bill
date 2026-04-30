@@ -247,6 +247,14 @@ class SplitTheBillFletApp:
             animate_size=ft.Animation(260, ft.AnimationCurve.EASE_IN_OUT_CUBIC_EMPHASIZED),
             content=self._result_section(),
         )
+        self.content_column = ft.Column(
+            spacing=16,
+            expand=True,
+            controls=[
+                self.top_section_host,
+                self.result_section_host,
+            ],
+        )
 
         content = ft.Container(
             expand=True,
@@ -255,31 +263,28 @@ class SplitTheBillFletApp:
                 expand=True,
                 mouse_cursor=ft.MouseCursor.BASIC,
                 on_tap=self._dismiss_editor_from_background,
-                content=ft.Column(
-                    spacing=16,
-                    expand=True,
-                    controls=[
-                        self.top_section_host,
-                        self.result_section_host,
-                    ],
-                ),
+                content=self.content_column,
             ),
         )
 
         self.page.add(
-            ft.Column(
-                spacing=0,
+            ft.SafeArea(
                 expand=True,
-                controls=[
-                    toolbar,
-                    content,
-                    ft.Container(
-                        bgcolor=SURFACE,
-                        border=ft.border.only(top=ft.BorderSide(1, BORDER)),
-                        padding=ft.padding.symmetric(horizontal=8, vertical=4),
-                        content=self.status_text,
-                    ),
-                ],
+                avoid_intrusions_bottom=False,
+                content=ft.Column(
+                    spacing=0,
+                    expand=True,
+                    controls=[
+                        toolbar,
+                        content,
+                        ft.Container(
+                            bgcolor=SURFACE,
+                            border=ft.border.only(top=ft.BorderSide(1, BORDER)),
+                            padding=ft.padding.symmetric(horizontal=8, vertical=4),
+                            content=self.status_text,
+                        ),
+                    ],
+                ),
             )
         )
         self.page.on_resize = self._handle_resize
@@ -361,6 +366,13 @@ class SplitTheBillFletApp:
         )
 
     def _result_section(self):
+        self.result_body_container = ft.Container(
+            content=self.result_content_host,
+            border=ft.border.all(1, BORDER),
+            border_radius=8,
+            padding=12,
+            expand=True,
+        )
         return self._panel(
             ft.Column(
                 spacing=12,
@@ -393,13 +405,7 @@ class SplitTheBillFletApp:
                             ),
                         ],
                     ),
-                    ft.Container(
-                        content=self.result_content_host,
-                        border=ft.border.all(1, BORDER),
-                        border_radius=8,
-                        padding=12,
-                        expand=True,
-                    ),
+                    self.result_body_container,
                 ],
             ),
             expand=True,
@@ -494,10 +500,19 @@ class SplitTheBillFletApp:
     def _viewport_height(self) -> float:
         return self.page.height or self.page.window.height or 760
 
+    def _is_compact_layout(self) -> bool:
+        return self._viewport_width() < 768
+
     def _content_area_height(self) -> float:
         height = self._viewport_height()
         # Account for toolbar, footer, outer padding, and the gap between top/result sections.
         return max(420, height - 170)
+
+    def _compact_people_list_height(self) -> float:
+        return max(200, min(280, self._content_area_height() * 0.32))
+
+    def _compact_result_body_height(self) -> float:
+        return max(220, min(320, self._content_area_height() * 0.36))
 
     def _input_regions_height(self) -> float:
         width = self._viewport_width()
@@ -515,14 +530,30 @@ class SplitTheBillFletApp:
         return max(220, self._content_area_height() - self._top_section_height() - 16)
 
     def _sync_layout_state(self):
-        self.input_regions_shell.height = 0 if self.results_expanded else self._input_regions_height()
+        compact = self._is_compact_layout()
+        self.input_regions_shell.height = 0 if self.results_expanded else (
+            None if compact else self._input_regions_height()
+        )
         self.input_regions_shell.opacity = 0 if self.results_expanded else 1
         self.input_regions_shell.ignore_interactions = self.results_expanded
         self.return_banner_shell.height = 76 if self.results_expanded and self.current_result is not None else 0
         self.return_banner_shell.opacity = 1 if self.results_expanded and self.current_result is not None else 0
         self.return_banner_shell.ignore_interactions = not self.results_expanded
-        self.top_section_host.height = self._top_section_height()
-        self.result_section_host.height = self._result_section_height()
+        self.content_column.scroll = ft.ScrollMode.AUTO if compact else None
+        if compact:
+            self.people_list_container.expand = False
+            self.people_list_container.height = self._compact_people_list_height()
+            self.result_body_container.expand = False
+            self.result_body_container.height = self._compact_result_body_height()
+            self.top_section_host.height = None
+            self.result_section_host.height = None
+        else:
+            self.people_list_container.expand = True
+            self.people_list_container.height = None
+            self.result_body_container.expand = True
+            self.result_body_container.height = None
+            self.top_section_host.height = self._top_section_height()
+            self.result_section_host.height = self._result_section_height()
         self.participants_section_host.col = {"xs": 12, "md": 7}
 
     def _exit_results_mode(self):
