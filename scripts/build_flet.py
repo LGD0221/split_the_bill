@@ -279,8 +279,8 @@ def apply_proxy_settings(env: dict[str, str]) -> None:
         java_flags.extend(
             [
                 "-Djavax.net.ssl.trustStoreType=Windows-ROOT",
-                "-Dhttps.protocols=TLSv1.2",
-                "-Djdk.tls.client.protocols=TLSv1.2",
+                "-Dhttps.protocols=TLSv1.3,TLSv1.2",
+                "-Djdk.tls.client.protocols=TLSv1.3,TLSv1.2",
             ]
         )
 
@@ -320,7 +320,13 @@ def validate_host(
     return None
 
 
-def build_command(target: str, output_dir: Path, skip_flutter_doctor: bool) -> list[str]:
+def build_command(
+    target: str,
+    output_dir: Path,
+    skip_flutter_doctor: bool,
+    build_version: str | None = None,
+    build_number: str | None = None,
+) -> list[str]:
     command = [
         sys.executable,
         "-m",
@@ -343,6 +349,10 @@ def build_command(target: str, output_dir: Path, skip_flutter_doctor: bool) -> l
     ]
     if skip_flutter_doctor:
         command.append("--skip-flutter-doctor")
+    if build_version:
+        command.extend(["--build-version", build_version])
+    if build_number:
+        command.extend(["--build-number", build_number])
     return command
 
 
@@ -350,14 +360,22 @@ def archive_windows_build(root: Path, output_dir: Path) -> Path:
     release_dir = root / "release"
     archive_base = release_dir / "split_the_bill_flet_windows_x64"
     archive_path = archive_base.with_suffix(".zip")
+    staging_dir = archive_base
     if archive_path.exists():
         archive_path.unlink()
-    shutil.make_archive(
-        base_name=str(archive_base),
-        format="zip",
-        root_dir=release_dir,
-        base_dir=output_dir.name,
-    )
+    if staging_dir.exists():
+        shutil.rmtree(staging_dir)
+    shutil.copytree(output_dir, staging_dir)
+    try:
+        shutil.make_archive(
+            base_name=str(archive_base),
+            format="zip",
+            root_dir=release_dir,
+            base_dir=staging_dir.name,
+        )
+    finally:
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir)
     return archive_path
 
 
@@ -383,6 +401,14 @@ def parse_args() -> argparse.Namespace:
             "Override the root directory used for .flet_build_home and .flet_tmp. "
             "Can also be set with SPLIT_THE_BILL_BUILD_ROOT."
         ),
+    )
+    parser.add_argument(
+        "--build-version",
+        help="Override the app version shown to users, e.g. 1.0.0.",
+    )
+    parser.add_argument(
+        "--build-number",
+        help="Override the internal build number, e.g. 1.",
     )
     return parser.parse_args()
 
@@ -413,6 +439,8 @@ def main() -> int:
         target=args.target,
         output_dir=output_dir,
         skip_flutter_doctor=not args.run_flutter_doctor,
+        build_version=args.build_version,
+        build_number=args.build_number,
     )
     completed = subprocess.run(command, cwd=root, env=env)
     if completed.returncode == 0 and args.target == "windows":

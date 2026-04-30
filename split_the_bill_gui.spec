@@ -22,6 +22,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name='split_the_bill_gui',
+    icon='scripts\\assets\\icon_windows.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

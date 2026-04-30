@@ -112,6 +112,14 @@ Flet Android APK：
 python scripts/build_flet.py apk
 ```
 
+Flet Windows / Android 图标资源放在 `scripts/assets/`：
+- `icon.png`：通用主图标
+- `icon_android.png`：Android 专用图标
+- `icon_windows.png`：Windows 专用 PNG 图标
+- `icon_windows.ico`：Windows 专用 ICO，优先用于桌面图标和 PyInstaller
+
+不要直接修改 `scripts/build/flutter/` 下生成出来的图标文件；下次构建会被覆盖。
+
 Flet iOS IPA：
 ```bash
 python scripts/build_flet.py ipa
