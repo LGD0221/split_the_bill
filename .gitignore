@@ -12,3 +12,13 @@ release/
 .flet_tmp/
 scripts/build/
 .split_the_bill_build_root
+
+# Quarto
+quarto/
+*.quarto_ipynb
+*.quarto_ipynb_*
+*_files/
+.quarto/
+
+# Misc temp
+condaenv.*.requirements.txt
