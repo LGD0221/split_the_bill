@@ -1,6 +1,16 @@
 # split_the_bill
 Split The Bill 是一个智能分账系统，帮助朋友、同事或舍友等在已各自支付一部分的费用的集体消费后公平、快速地分摊费用。系统支持多人参与、多笔支付记录和权重分配，确保每个人根据实际情况支付合理的金额。
 
+## 下载
+
+从 [Releases](https://github.com/LGD0221/split_the_bill/releases) 获取：
+- `split_the_bill.apk`：Android 版，安装时需允许“安装未知来源应用”。
+- `split_the_bill_flet_windows_x64.zip`：Windows 版（推荐），解压后运行 `split_the_bill.exe`。
+- `split_the_bill_gui_windows_x64.zip`：Windows 旧 Tkinter 版。
+- `split_the_bill_cli_windows_x64.zip`：Windows 命令行版。
+
+分支说明：`master` 为当前 Flet 版本，旧版代码保留在 `legacy` 分支。
+
 ## 功能特点
 
 - **多人分账**：支持任意人数参与分账
@@ -14,7 +24,7 @@ Split The Bill 是一个智能分账系统，帮助朋友、同事或舍友等�
 ## 使用说明
 
 ### 运行环境
-- Python 3.x
+- Python 3.11（推荐）
 - 主界面使用 `Flet 0.84.0`。
 - 旧桌面版使用 Python 标准库 `tkinter`。部分 Linux 发行版需要额外安装 `python3-tk`。
 - 推荐使用 conda 环境 `split_the_bill`，见 `environment.yml`。
@@ -146,6 +156,17 @@ setx SPLIT_THE_BILL_BUILD_ROOT S:\split_the_bill_build
 构建脚本会显式设置 `GRADLE_USER_HOME`，避免 Gradle 再写回 `C:\Users\<你的用户名>\.gradle`。
 
 iOS 打包需要 macOS、Xcode 和 Apple 签名环境。Android 打包需要 Android SDK/Flutter 工具链可用；如果在 Windows 上构建 APK，同样需要 Developer Mode 提供 symlink 支持。
+
+指定版本号（Release 构建使用）：
+```bash
+python scripts/build_flet.py apk --build-version 1.1.0 --build-number 2
+```
+其他参数：`--output-dir` 指定输出目录，`--run-flutter-doctor` 运行 Flutter doctor。
+
+### 常见构建问题
+- 首次构建会下载 Flutter、JDK、Android SDK 和 Gradle，若下载被重置（0 字节文件），可删除空文件重试，或复用旧的 `.flet_build_home` 缓存。
+- Flutter 压缩包含超长路径，`--build-root` 请用短路径（如 `E:\sb`），避免触发 Windows 260 字符限制。
+- Windows 构建最后的安装步骤若报找不到 `vcruntime140_1.dll`，是 VS 自带 32 位 CMake 导致，可改用 64 位 CMake（`pip install cmake`）手动执行 `cmake -DBUILD_TYPE=Release -P cmake_install.cmake`。
 
 如需直接调用 Flet CLI，也可以继续使用：
 ```bash

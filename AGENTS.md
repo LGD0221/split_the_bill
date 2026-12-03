@@ -40,7 +40,7 @@ conda activate split_the_bill
 The project has been built locally with:
 
 ```powershell
-D:\miniconda\envs\split_the_bill\python.exe
+E:\conda_envs\split_the_bill\python.exe
 ```
 
 ## Common Commands
